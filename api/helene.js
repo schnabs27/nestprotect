@@ -10,6 +10,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { VIEWER_OPS, applyOp, chicagoDate, normalize } from "../public/helene/state.js";
 
 const MAX_OPS = 50;
+const DAYS_SHOWN = 7; // today plus the next 6. The Google script sends the same 7 days.
 const MAX_SAVE_TRIES = 4;
 
 const reply = (status, body) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -36,11 +37,18 @@ async function callScript(payload) {
 
 async function load(today) {
   const data = await callScript({ action: "load" });
-  const todays = data.events?.filter((e) => chicagoDate(new Date(e.start)) === today);
+  const last = new Date(`${today}T12:00:00Z`);
+  last.setUTCDate(last.getUTCDate() + DAYS_SHOWN - 1);
+  const lastDay = last.toISOString().slice(0, 10);
+  const week = data.events?.map((e) => ({ ...e, date: chicagoDate(new Date(e.start)) }))
+    .filter((e) => e.date >= today && e.date <= lastDay);
+  const todays = week?.filter((e) => e.date === today);
+  // Addresses stay on the server. The pages only learn whether there is one today.
+  const forPage = (list) => list?.map(({ title, start, allDay, date }) => ({ title, start, allDay, date })) ?? null;
   return {
     date: today,
-    // Addresses stay on the server. The pages only learn whether there is one.
-    events: todays ? todays.map(({ title, start, allDay }) => ({ title, start, allDay })) : null,
+    events: forPage(todays), // today only: a page left open on an older version shows these as today's
+    week: forPage(week),
     waffleDay: todays ? todays.some((e) => Boolean(e.location)) : false,
     state: normalize(data.state, today),
   };

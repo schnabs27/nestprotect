@@ -36,11 +36,12 @@ export const view = { data: null, loadFailed: false, saveFailed: false };
 let render = () => {};
 let pending = [], saving = false, retry;
 
-export async function refresh() {
+// signedIn: someone just logged in, so they always start on the Today page.
+export async function refresh(signedIn = false) {
   if (saving || pending.length) return;
   const { pin, passcode } = session();
   if (!key) return showGate("key", refresh);
-  if (adminPage && !pin) return showGate("pin", refresh);
+  if (adminPage && !pin && !signedIn) return showGate("pin", refresh);
   if (!pin && !passcode) return showGate("choose", refresh);
   try {
     const data = await call();
@@ -50,6 +51,10 @@ export async function refresh() {
   } catch (e) {
     if (SIGN_IN.includes(e.reason)) return showGate(e.reason, refresh, true);
     view.loadFailed = true;
+  }
+  if (signedIn && !/^\/helene\/(index\.html)?$/.test(location.pathname)) {
+    location.href = `/helene/?k=${encodeURIComponent(key)}`;
+    return;
   }
   gate.hidden = true;
   app.hidden = false;

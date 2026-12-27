@@ -57,24 +57,6 @@ h3 { font-size: 20px; margin: 18px 0 8px; color: var(--muted); }
   margin-left: 10px;
   vertical-align: middle;
 }
-.more {
-  margin-top: 14px;
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  padding: 12px 18px;
-}
-.more summary { font-size: 22px; font-weight: 600; color: var(--accent); cursor: pointer; padding: 6px 0; }
-.more .options { margin-top: 12px; }
-.summary {
-  margin-top: 28px;
-  font-size: 22px;
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  padding: 18px 20px;
-  line-height: 1.45;
-}
 .admin-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 18px; flex-wrap: wrap;
@@ -108,6 +90,12 @@ button { cursor: pointer; }
 }
 .event p { margin: 0; overflow-wrap: anywhere; }
 .event .time { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+/* Today's events share one box, highlighted like today in the Dinner plan */
+.today-box { background: var(--picked); border: 2px solid var(--accent); border-radius: 14px; padding: 0 20px; }
+.today-box .event, .today-box .empty { background: none; border: none; border-radius: 0; padding: 18px 0; margin: 0; }
+.today-box .event + .event { border-top: 2px solid var(--accent); }
+.today-box .empty { color: var(--ink); }
+.day { font-size: 24px; color: var(--ink); margin: 24px 0 12px; }
 .event .title { font-size: 24px; }
 .empty { font-size: 22px; color: var(--muted); border-style: dashed; }
 .updated { font-size: 15px; color: var(--muted); margin-top: 24px; text-align: center; }
@@ -131,8 +119,7 @@ button { cursor: pointer; }
 #gate input { width: 100%; font-size: 26px; padding: 16px; margin-top: 8px; }
 #gate .error { font-size: 20px; color: #a33; min-height: 28px; margin: 12px 0 0; }
 #gate .big { margin-top: 12px; }
-.meal-time { font-size: 20px; font-weight: 400; color: var(--muted); }
-.options + .options { margin-top: 12px; }
+.meal-time { display: inline-block; font-size: 20px; font-weight: 400; color: var(--muted); }
 [hidden] { display: none !important; }
 
 /* Footer with every page the person can open */
@@ -154,7 +141,11 @@ button { cursor: pointer; }
   text-decoration: none;
 }
 .footer a[aria-current] { color: #fff; background: var(--accent); }
-.footer button { display: block; margin: 20px auto 0; min-height: 48px; }
+/* Plain link text, so it doesn't look like one of the page buttons */
+.footer button {
+  display: block; margin: 20px auto 0; min-height: 48px;
+  color: var(--accent); background: none; border: none; text-decoration: underline;
+}
 @media (min-width: 600px) { .footer nav { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
 
 /* Sign-in choices */
@@ -168,7 +159,7 @@ button { cursor: pointer; }
 .shop-row + .shop-row { margin-top: 12px; }
 .shop-row select { width: 100%; margin-top: 8px; min-height: 48px; }
 
-/* Request Menu Item */
+/* Add Item by Voice */
 .mic {
   display: block;
   width: 100%;
@@ -185,3 +176,32 @@ button { cursor: pointer; }
 .mic.listening { background: #a33; }
 #voiceStatus { font-size: 24px; margin: 16px 0; min-height: 32px; }
 .back-button { display: block; margin: 24px auto 0; min-height: 48px; }
+
+/* Meals on the Menu page. The arrow turns when one is open. */
+.meal { background: var(--card); border: 2px solid var(--line); border-radius: 14px; margin-top: 14px; }
+.meal > summary { position: relative; list-style: none; cursor: pointer; padding: 20px 52px 20px 20px; }
+.meal > summary::-webkit-details-marker { display: none; }
+.meal > summary::after {
+  content: ""; position: absolute; right: 24px; top: 28px; width: 12px; height: 12px;
+  border: solid var(--accent); border-width: 0 4px 4px 0; transform: rotate(45deg);
+}
+.meal[open] > summary::after { top: 34px; transform: rotate(225deg); }
+.meal h2 { margin: 0; }
+.meal .picked-names { margin: 6px 0 0; font-size: 20px; }
+.meal[open] .picked-names { display: none; }
+.meal > .options, .meal > .notice { margin: 0 12px 12px; }
+
+/* Dinner plan */
+.dinner-day { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 16px 20px; }
+.dinner-day + .dinner-day { margin-top: 12px; }
+.dinner-day.today { border-color: var(--accent); background: var(--picked); }
+.dinner-day h3 { margin: 0 0 6px; font-size: 24px; color: var(--ink); }
+.dinner-day ul { margin: 0; padding-left: 24px; font-size: 24px; line-height: 1.5; }
+.dinner-day .sub { margin: 0; }
+.plan-add { width: 100%; min-height: 48px; margin-top: 8px; }
+
+/* Sets the "add" tools apart from the lists above them */
+.add-panel { margin-top: 48px; padding: 24px 20px; background: var(--picked); border: 3px solid var(--accent); border-radius: 20px; }
+.add-panel > h2:first-child { margin-top: 0; }
+.add-panel #voiceStatus:empty, .add-status:empty { display: none; }
+.add-status { font-size: 20px; margin: 12px 0 0; }
