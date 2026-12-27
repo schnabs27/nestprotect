@@ -1,0 +1,136 @@
+:root {
+  --bg: #fdf8f0;
+  --ink: #1d1d1d;
+  --muted: #5a5a5a;
+  --accent: #2f5d8a;
+  --card: #ffffff;
+  --line: #e3d9c6;
+  --picked: #dbe9f6;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 24px 20px 40px; }
+.back { display: inline-block; font-size: 22px; color: var(--accent); text-decoration: none; margin-bottom: 16px; font-weight: 600; }
+h1 { font-size: 34px; margin: 0 0 8px; }
+h2 { font-size: 26px; margin: 28px 0 12px; color: var(--accent); }
+h3 { font-size: 20px; margin: 18px 0 8px; color: var(--muted); }
+.sub { font-size: 20px; color: var(--muted); margin: 0 0 12px; }
+.notice {
+  font-size: 20px;
+  background: #fff4d6;
+  border: 2px solid #e8c96a;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.options { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  font-size: 26px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 72px;
+  user-select: none;
+}
+.option input { width: 30px; height: 30px; flex-shrink: 0; accent-color: var(--accent); }
+.option.picked { background: var(--picked); border-color: var(--accent); }
+.badge {
+  display: inline-block;
+  background: #fde2a8;
+  color: #6a4300;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+.more {
+  margin-top: 14px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 18px;
+}
+.more summary { font-size: 22px; font-weight: 600; color: var(--accent); cursor: pointer; padding: 6px 0; }
+.more .options { margin-top: 12px; }
+.summary {
+  margin-top: 28px;
+  font-size: 22px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  line-height: 1.45;
+}
+.admin-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 18px; flex-wrap: wrap;
+}
+.admin-row:last-child { border-bottom: none; }
+.admin-row .name { flex: 1 1 140px; }
+.admin-row .name.out { color: #a33; text-decoration: line-through; }
+.default-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 18px; }
+.default-row input { width: 24px; height: 24px; accent-color: var(--accent); }
+button, select, input[type="text"] {
+  font-size: 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: #fff;
+  font-family: inherit;
+}
+button { cursor: pointer; }
+.add-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.add-row input[type="text"] { flex: 1 1 180px; }
+  
+/* Home screen */
+.date { font-size: 22px; color: var(--muted); margin: 0 0 8px; }
+.temp { font-size: 34px; font-weight: 700; line-height: 1.2; margin: 0 0 28px; min-height: 41px; }
+.event, .empty {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.event p { margin: 0; overflow-wrap: anywhere; }
+.event .time { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+.event .title { font-size: 24px; }
+.empty { font-size: 22px; color: var(--muted); border-style: dashed; }
+.updated { font-size: 15px; color: var(--muted); margin-top: 24px; text-align: center; }
+
+/* Large buttons, and the passcode and PIN screens */
+.big {
+  display: block;
+  width: 100%;
+  margin-top: 32px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  text-decoration: none;
+  border-radius: 14px;
+  padding: 20px;
+}
+.big:disabled { opacity: .6; }
+#gate input { width: 100%; font-size: 26px; padding: 16px; margin-top: 8px; }
+#gate .error { font-size: 20px; color: #a33; min-height: 28px; margin: 12px 0 0; }
+#gate .big { margin-top: 12px; }
+.meal-time { font-size: 20px; font-weight: 400; color: var(--muted); }
+.options + .options { margin-top: 12px; }
+[hidden] { display: none !important; }

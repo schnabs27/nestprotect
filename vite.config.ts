@@ -16,7 +16,10 @@ export default defineConfig({
       strategies: "generateSW",
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,svg,woff,woff2}"],
+        // The separate /helene pages must always come from the network.
+        globIgnores: ["helene/**"],
         navigateFallback: "index.html",
+        navigateFallbackDenylist: [/^\/helene(\/|\?|$)/, /^\/api\//],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {

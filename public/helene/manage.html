@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Helene">
+  <title>Manage menu</title>
+  <link rel="stylesheet" href="/helene/helene.css">
+</head>
+<body data-manage="true">
+  <div class="wrap" id="gate" hidden></div>
+  <div class="wrap" id="app">
+    <a class="back" data-page="menu.html" href="/helene/menu.html">← Helene's menu</a>
+    <h1>Manage menu</h1>
+    <div id="notice"></div>
+    <div id="lists" hidden>
+      <h2>Today's menu (what Helene sees selected)</h2>
+      <p class="sub">Tick the items you want selected for each meal today. Helene can still change them, and can open "See other options."</p>
+      <div id="defaults"></div>
+
+      <h2>Shopping list</h2>
+      <p class="sub">Items stay on the list until you remove them. Mark "Out — need more" when it's gone, "Restocked" when you have it again, and tag fridge or freezer. "Use first" moves something to the top.</p>
+      <div id="items"></div>
+
+      <h2>Add something new</h2>
+      <form class="add-row" id="add">
+        <input type="text" id="newName" placeholder="Name of item" aria-label="Name of item" maxlength="40" required>
+        <select id="newCategory" aria-label="Category"></select>
+        <button>Add</button>
+      </form>
+    </div>
+  </div>
+  <script type="module">
+    import { CATEGORIES, MEALS, entriesFor } from "/helene/state.js";
+    import { change, esc, start, statusHTML, view } from "/helene/shared.js";
+
+    const $ = (id) => document.getElementById(id);
+    $("newCategory").innerHTML = CATEGORIES.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join("");
+
+    function defaultsHTML(state, waffleDay) {
+      return MEALS.map((meal) => {
+        const on = state.day.defaults[meal.id] ?? [];
+        return `<h3>${esc(meal.title)}</h3>` + entriesFor(state, meal, waffleDay).map((e) => `
+          <label class="default-row">
+            <input type="checkbox" data-meal="${meal.id}" data-value="${esc(e.value)}" ${on.includes(e.value) ? "checked" : ""}>
+            <span>${esc(e.item.name)}${e.soft ? " (soft)" : ""}</span>
+          </label>`).join("");
+      }).join("");
+    }
+
+    function itemHTML(cat, item) {
+      const button = (action, label) => `<button data-action="${action}">${label}</button>`;
+      const spot = (value, label) => `<option value="${value}" ${(item.location ?? "") === value ? "selected" : ""}>${label}</option>`;
+      return `<div class="admin-row" data-cat="${cat}" data-name="${esc(item.name)}">
+        <span class="name ${item.out ? "out" : ""}">${esc(item.name)}${item.out ? " (out)" : ""}</span>
+        <select aria-label="Where ${esc(item.name)} is kept">${spot("", "No spot")}${spot("fridge", "Fridge")}${spot("freezer", "Freezer")}</select>
+        ${button("useFirst", item.useFirst ? "Stop “use first”" : "Use first")}
+        ${button("soft", item.soft ? "Not soft" : "Mark soft")}
+        ${button("out", item.out ? "Restocked" : "Out — need more")}
+        ${button("remove", "Remove from list")}
+      </div>`;
+    }
+
+    function render() {
+      $("notice").innerHTML = view.data ? statusHTML()
+        : `<div class="notice">Couldn't load the menu right now. Please try again in a moment.</div>`;
+      $("lists").hidden = !view.data;
+      if (!view.data) return;
+      const { state, waffleDay } = view.data;
+      $("defaults").innerHTML = defaultsHTML(state, waffleDay);
+      $("items").innerHTML = CATEGORIES.map((c) => `<h3>${esc(c.label)}</h3>${
+        state.menu[c.key].map((item) => itemHTML(c.key, item)).join("") || `<p class="sub">Nothing added yet.</p>`}`).join("");
+    }
+
+    $("defaults").addEventListener("change", (e) => {
+      change({ type: "default", ...e.target.dataset, on: e.target.checked });
+    });
+    $("items").addEventListener("change", (e) => {
+      change({ type: "set", ...e.target.closest(".admin-row").dataset, field: "location", value: e.target.value });
+    });
+    $("items").addEventListener("click", (e) => {
+      const action = e.target.closest("button")?.dataset.action;
+      if (!action) return;
+      const { cat, name } = e.target.closest(".admin-row").dataset;
+      if (action === "remove") return change({ type: "remove", cat, name });
+      const item = view.data.state.menu[cat].find((i) => i.name === name);
+      change({ type: "set", cat, name, field: action, value: !item[action] });
+    });
+    $("add").addEventListener("submit", (e) => {
+      e.preventDefault();
+      change({ type: "add", cat: $("newCategory").value, name: $("newName").value });
+      $("newName").value = "";
+    });
+
+    start(render, 2);
+  </script>
+</body>
+</html>

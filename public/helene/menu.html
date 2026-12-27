@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Helene">
+  <title>Helene's Menu</title>
+  <link rel="stylesheet" href="/helene/helene.css">
+</head>
+<body>
+  <div class="wrap" id="gate" hidden></div>
+  <div class="wrap" id="app">
+    <a class="back" data-page="" href="/helene/">← Back to today</a>
+    <h1>Menu</h1>
+    <p class="sub" id="dayNote"></p>
+    <div id="notice"></div>
+    <div id="sections"><p class="sub">Loading the menu…</p></div>
+    <div class="summary" id="summary" hidden></div>
+  </div>
+  <script type="module">
+    import { CATEGORIES, MEALS, entriesFor, picksFor } from "/helene/state.js";
+    import { change, esc, start, statusHTML, view } from "/helene/shared.js";
+
+    const $ = (id) => document.getElementById(id);
+    const labelOf = (key) => CATEGORIES.find((c) => c.key === key).label;
+    const opened = {}; // remembers which "See other options" lists are open
+
+    const optionHTML = (meal, e, on) => `
+      <label class="option ${on ? "picked" : ""}">
+        <input type="checkbox" data-meal="${meal.id}" data-value="${esc(e.value)}" ${on ? "checked" : ""}>
+        <span>${esc(e.item.name)}</span>${e.item.useFirst ? `<span class="badge">Use first</span>` : ""}
+      </label>`;
+
+    function groupedHTML(meal, list) {
+      let last = "";
+      return list.map((e) => {
+        let heading = labelOf(e.cat);
+        if (meal.id === "dinner") heading = (e.soft ? "Soft option for Helene: " : "Family dinner: ") + heading;
+        const show = meal.cats.length > 1 && heading !== last;
+        last = heading;
+        return `${show ? `<h3>${esc(heading)}</h3>` : ""}<div class="options">${optionHTML(meal, e, false)}</div>`;
+      }).join("");
+    }
+
+    function mealHTML(meal, entries, picks) {
+      if (!entries.length) {
+        return meal.id === "breakfast" && view.data.waffleDay
+          ? `<div class="notice">Waffles are not available today. Please ask Paige.</div>`
+          : `<div class="notice">Nothing added here yet.</div>`;
+      }
+      const chosen = entries.filter((e) => picks.includes(e.value));
+      const rest = entries.filter((e) => !picks.includes(e.value));
+      const open = opened[meal.id] ?? !chosen.length;
+      return (chosen.length
+        ? `<div class="options">${chosen.map((e) => optionHTML(meal, e, true)).join("")}</div>`
+        : `<p class="sub">Nothing picked yet.</p>`)
+        + (rest.length ? `<details class="more" data-meal="${meal.id}" ${open ? "open" : ""}>
+            <summary>See other options</summary>${groupedHTML(meal, rest)}</details>` : "");
+    }
+
+    function render() {
+      if (!view.data) {
+        $("notice").innerHTML = "";
+        $("sections").innerHTML = `<div class="notice">Couldn't load the menu right now. Please try again in a moment.</div>`;
+        return;
+      }
+      const { state, waffleDay, events } = view.data;
+      const lines = [];
+      const focused = document.activeElement?.dataset?.value && { ...document.activeElement.dataset };
+      $("sections").innerHTML = MEALS.map((meal) => {
+        const entries = entriesFor(state, meal, waffleDay);
+        const picks = picksFor(state, meal.id);
+        const names = entries.filter((e) => picks.includes(e.value)).map((e) => (e.soft ? "Soft: " : "") + e.item.name);
+        lines.push(`${esc(meal.title)}: ${names.length ? esc(names.join(", ")) : "nothing yet"}`);
+        return `<h2>${esc(meal.title)}${meal.time ? ` <span class="meal-time">${meal.time}</span>` : ""}</h2>${mealHTML(meal, entries, picks)}`;
+      }).join("");
+      if (focused) {
+        [...document.querySelectorAll("input[data-value]")]
+          .find((i) => i.dataset.meal === focused.meal && i.dataset.value === focused.value)?.focus({ preventScroll: true });
+      }
+      $("dayNote").textContent = waffleDay ? "Appointment today: breakfast is waffles only." : "";
+      $("notice").innerHTML = statusHTML() + (events === null
+        ? `<div class="notice">I couldn't check today's appointments. Please check with Paige before breakfast.</div>` : "");
+      $("summary").hidden = false;
+      $("summary").innerHTML = `<strong>Your choices</strong><br>${lines.join("<br>")}`;
+    }
+
+    $("sections").addEventListener("change", (e) => {
+      const { meal, value } = e.target.dataset;
+      // Keep the list as it is now, so she can tap several things in a row.
+      const more = document.querySelector(`details[data-meal="${meal}"]`);
+      if (more) opened[meal] = more.open;
+      change({ type: "pick", meal, value, on: e.target.checked });
+    });
+    $("sections").addEventListener("click", (e) => {
+      const more = e.target.closest("summary")?.parentElement;
+      if (more) opened[more.dataset.meal] = !more.open;
+    });
+
+    start(render, 2);
+  </script>
+</body>
+</html>
