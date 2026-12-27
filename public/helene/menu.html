@@ -64,10 +64,17 @@
       }
       const { state, waffleDay, events, date } = view.data;
       const focused = document.activeElement?.dataset?.value && { ...document.activeElement.dataset };
+      // Meals start closed. Ones she has opened stay open when the page updates.
+      const open = [...document.querySelectorAll("details.meal[open]")].map((d) => d.dataset.meal);
       $("sections").innerHTML = MEALS.map((meal) => {
         const entries = entriesFor(state, meal, waffleDay);
         const picks = picksFor(state, meal.id);
-        return `<h2>${esc(meal.title)}${meal.time ? ` <span class="meal-time">${meal.time}</span>` : ""}</h2>${mealHTML(meal, entries, picks)}`;
+        const picked = entries.filter((e) => picks.includes(e.value)).map((e) => e.item.name);
+        return `<details class="meal" data-meal="${meal.id}" ${open.includes(meal.id) ? "open" : ""}>
+          <summary><h2>${esc(meal.title)}${meal.time ? ` <span class="meal-time">${meal.time}</span>` : ""}</h2>
+            ${picked.length ? `<p class="picked-names">Picked: ${esc(picked.join(", "))}</p>` : ""}</summary>
+          ${mealHTML(meal, entries, picks)}
+        </details>`;
       }).join("");
       $("dinner").innerHTML = dinnerHTML(state, date);
       if (focused) {
