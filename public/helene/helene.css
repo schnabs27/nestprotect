@@ -90,6 +90,11 @@ button { cursor: pointer; }
 }
 .event p { margin: 0; overflow-wrap: anywhere; }
 .event .time { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+/* Today's events share one box, highlighted like today in the Dinner plan */
+.today-box { background: var(--picked); border: 2px solid var(--accent); border-radius: 14px; padding: 0 20px; }
+.today-box .event, .today-box .empty { background: none; border: none; border-radius: 0; padding: 18px 0; margin: 0; }
+.today-box .event + .event { border-top: 2px solid var(--accent); }
+.today-box .empty { color: var(--ink); }
 .day { font-size: 24px; color: var(--ink); margin: 24px 0 12px; }
 .event .title { font-size: 24px; }
 .empty { font-size: 22px; color: var(--muted); border-style: dashed; }
