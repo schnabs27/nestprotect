@@ -44,7 +44,7 @@
       <label class="option ${item.got ? "got" : ""}">
         <input type="checkbox" ${item.got ? "checked" : ""}>
         <span><span class="item-name">${esc(item.name)}</span>
-          <span class="detail">${item.request ? (item.fromList ? "Added by voice" : "Requested by Helene") : esc(item.label)}</span></span>
+          <span class="detail">${item.request ? (item.fromList ? "Added by voice" : "Requested") : esc(item.label)}</span></span>
       </label>
       ${item.request ? `<select aria-label="Add ${esc(item.name)} to the menu">
         <option value="">Add to the menu under…</option>${categoryOptions()}</select>` : ""}
