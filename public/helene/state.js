@@ -35,8 +35,12 @@ const DEFAULT_MENU = {
   dessert: ["Chocolate", "Cookies"],
 };
 
-const FLAGS = ["out", "useFirst", "soft"];
+const FLAGS = ["useFirst", "soft"];
 const LOCATIONS = ["", "fridge", "freezer"];
+const MAX_REQUESTS = 40; // the Google script can only store a small list
+
+// Changes anyone signed in may make. Everything else needs an administrator.
+export const VIEWER_OPS = ["pick", "need", "got", "clearGot", "request", "requestGot", "requestCat", "requestRemove"];
 
 export function chicagoDate(d = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -54,6 +58,8 @@ export function normalize(saved, today) {
       ? structuredClone(saved.menu[key])
       : DEFAULT_MENU[key].map((name) => ({ name }));
   }
+  // Requests sit inside the menu because the Google script stores only "menu" and "day".
+  menu.requests = structuredClone(saved?.menu?.requests ?? []);
   const day = saved?.day?.date === today
     ? structuredClone(saved.day)
     : { date: today, defaults: {}, picks: {} };
@@ -113,19 +119,82 @@ function removeItem(state, items, index) {
   }
 }
 
+// Out of stock means "Need It" on the Shopping List. Back in stock means "Got It".
+function setOut(item, out) {
+  if (out) {
+    item.out = true;
+    delete item.got;
+  } else if (item.out) {
+    delete item.out;
+    item.got = true;
+  }
+}
+
+// Everything on the Shopping List: menu items first, then spoken requests.
+export function shoppingList(state) {
+  const items = CATEGORIES.flatMap(({ key, label }) => state.menu[key]
+    .filter((i) => i.out || i.got)
+    .map((i) => ({ name: i.name, cat: key, label, got: !i.out })));
+  return [...items, ...state.menu.requests.map((r) => ({ name: r.name, request: true, got: Boolean(r.got) }))];
+}
+
+function applyRequest(state, op, name) {
+  const { requests } = state.menu;
+  const index = requests.findIndex((r) => r.name.toLowerCase() === name.toLowerCase());
+  if (op.type === "request") {
+    if (index !== -1) delete requests[index].got;
+    else if (name) {
+      const oldest = requests.findIndex((r) => r.got);
+      if (requests.length >= MAX_REQUESTS) requests.splice(Math.max(oldest, 0), 1);
+      requests.push({ name });
+    }
+  } else if (index === -1) {
+    return;
+  } else if (op.type === "requestGot") {
+    if (op.on === true) requests[index].got = true;
+    else delete requests[index].got;
+  } else if (op.type === "requestRemove") {
+    requests.splice(index, 1);
+  } else if (op.type === "requestCat" && CATEGORIES.some((c) => c.key === op.cat)) {
+    // Choosing a category turns the request into a normal menu item.
+    const [request] = requests.splice(index, 1);
+    const item = { name: request.name.slice(0, 40), out: true };
+    if (request.got) setOut(item, false);
+    const same = state.menu[op.cat].find((i) => i.name.toLowerCase() === item.name.toLowerCase());
+    if (!same) state.menu[op.cat].push(item);
+    else if (!request.got) setOut(same, true);
+  }
+}
+
+function clearGot(state) {
+  for (const { key } of CATEGORIES) state.menu[key].forEach((i) => { delete i.got; });
+  state.menu.requests = state.menu.requests.filter((r) => !r.got);
+}
+
 // Applies one change in place. Anything unknown or out of date is ignored.
 export function applyOp(state, op) {
   if (op?.type === "pick" || op?.type === "default") return setPick(state, op);
+  if (op?.type === "clearGot") return clearGot(state);
+  if (typeof op?.type === "string" && op.type.startsWith("request")) {
+    return typeof op.name === "string" ? applyRequest(state, op, op.name.trim().slice(0, 80)) : undefined;
+  }
   if (!CATEGORIES.some((c) => c.key === op?.cat) || typeof op.name !== "string") return;
   const list = state.menu[op.cat];
   const name = op.name.trim().slice(0, 40);
   const index = list.findIndex((i) => i.name.toLowerCase() === name.toLowerCase());
   if (op.type === "add") {
     if (name && index === -1) list.push({ name });
+  } else if (op.type === "need") {
+    if (index !== -1) setOut(list[index], true);
+    else if (name) list.push({ name, out: true });
   } else if (index === -1) {
     return;
   } else if (op.type === "remove") {
     removeItem(state, { cat: op.cat, list }, index);
+  } else if (op.type === "got") {
+    if (list[index].out || list[index].got) setOut(list[index], op.on !== true);
+  } else if (op.type === "set" && op.field === "out") {
+    setOut(list[index], op.value === true);
   } else if (op.type === "set" && FLAGS.includes(op.field)) {
     if (op.value === true) list[index][op.field] = true;
     else delete list[index][op.field];

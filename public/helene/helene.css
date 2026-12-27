@@ -94,7 +94,7 @@ button, select, input[type="text"] {
 }
 button { cursor: pointer; }
 .add-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-.add-row input[type="text"] { flex: 1 1 180px; }
+.add-row input[type="text"] { flex: 1 1 180px; min-width: 0; }
   
 /* Home screen */
 .date { font-size: 22px; color: var(--muted); margin: 0 0 8px; }
@@ -134,3 +134,54 @@ button { cursor: pointer; }
 .meal-time { font-size: 20px; font-weight: 400; color: var(--muted); }
 .options + .options { margin-top: 12px; }
 [hidden] { display: none !important; }
+
+/* Footer with every page the person can open */
+.footer { margin-top: 40px; padding-top: 24px; border-top: 3px solid var(--line); }
+.footer nav { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.footer a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  padding: 12px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--card);
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  text-decoration: none;
+}
+.footer a[aria-current] { color: #fff; background: var(--accent); }
+.footer button { display: block; margin: 20px auto 0; min-height: 48px; }
+@media (min-width: 600px) { .footer nav { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+
+/* Sign-in choices */
+.big.light { color: var(--accent); background: var(--card); border: 2px solid var(--accent); }
+#gate .big + .big { margin-top: 16px; }
+
+/* Shopping List */
+.divider { border: none; border-top: 3px solid var(--line); margin: 36px 0 0; }
+.option .detail { display: block; font-size: 18px; font-weight: 400; color: var(--muted); }
+.option.got .item-name { text-decoration: line-through; color: var(--muted); }
+.shop-row + .shop-row { margin-top: 12px; }
+.shop-row select { width: 100%; margin-top: 8px; min-height: 48px; }
+
+/* Request Menu Item */
+.mic {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+  font-size: 30px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 20px;
+  padding: 24px;
+}
+.mic svg { display: block; width: 56px; height: 56px; margin: 0 auto 8px; }
+.mic.listening { background: #a33; }
+#voiceStatus { font-size: 24px; margin: 16px 0; min-height: 32px; }
+.back-button { display: block; margin: 24px auto 0; min-height: 48px; }

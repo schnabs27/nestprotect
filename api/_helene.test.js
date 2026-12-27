@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { POST } from "./helene.js";
-import { chicagoDate } from "../public/helene/state.js";
+import { chicagoDate, shoppingList } from "../public/helene/state.js";
 
 const today = chicagoDate();
 let store, events, beforeSave;
@@ -37,13 +37,14 @@ const send = async (extra) => {
 };
 const pick = (value, on = true, date = today) => ({ type: "pick", meal: "breakfast", value, on, date });
 
-test("needs the link key, then the passcode, then the PIN for changes to the menu", async () => {
+test("viewers use the passcode, and only administrators can manage the menu", async () => {
   assert.equal((await send({ key: "no" })).error, "key");
   assert.equal((await send({ passcode: "no" })).error, "passcode");
   assert.equal((await send({ pin: "9" })).error, "pin");
   assert.equal((await send({ ops: [{ type: "remove", cat: "bread", name: "Croissant" }] })).error, "pin");
   assert.equal((await send({ ops: [{ type: "default", meal: "breakfast", value: "breakfast|Egg", on: true, date: today }] })).error, "pin");
-  assert.equal((await send({ pin: "0000" })).status, 200);
+  assert.equal((await send({ passcode: undefined, pin: "0000" })).status, 200);
+  assert.equal((await send({ key: "no", pin: "0000" })).error, "key");
 });
 
 test("refuses everything until the settings exist", async () => {
@@ -91,4 +92,35 @@ test("removing an item also removes its picks", async () => {
   await send({ ops: [pick("breakfast|Egg")] });
   const res = await send({ pin: "0000", ops: [{ type: "remove", cat: "breakfast", name: "Egg" }] });
   assert.deepEqual(res.state.day.picks.breakfast, []);
+});
+
+const names = (state, got) => shoppingList(state).filter((i) => i.got === got).map((i) => i.name);
+
+test("out of stock goes to Need It, and checking it off puts it back on the menu", async () => {
+  let res = await send({ pin: "0000", ops: [{ type: "set", cat: "protein", name: "Tuna", field: "out", value: true }] });
+  assert.deepEqual(names(res.state, false), ["Tuna"]);
+  res = await send({ ops: [{ type: "got", cat: "protein", name: "Tuna", on: true }] });
+  assert.deepEqual(names(res.state, true), ["Tuna"]);
+  assert.ok(!res.state.menu.protein.find((i) => i.name === "Tuna").out);
+  res = await send({ ops: [{ type: "got", cat: "protein", name: "Tuna", on: false }] });
+  assert.deepEqual(names(res.state, false), ["Tuna"]);
+});
+
+test("viewers can add to the list, but can't mark an unlisted item out of stock with a checkbox", async () => {
+  const res = await send({ ops: [
+    { type: "need", cat: "bread", name: "Bagel" },
+    { type: "got", cat: "dairy", name: "Cheddar cheese", on: false },
+  ] });
+  assert.deepEqual(names(res.state, false), ["Bagel"]);
+});
+
+test("a spoken request can be checked off, moved to the menu, and cleared", async () => {
+  let res = await send({ ops: [{ type: "request", name: "Strawberries" }, { type: "request", name: "strawberries" }, { type: "request", name: "Ice cream" }] });
+  assert.deepEqual(names(res.state, false), ["Strawberries", "Ice cream"]);
+  res = await send({ ops: [{ type: "requestGot", name: "Strawberries", on: true }, { type: "requestCat", name: "Strawberries", cat: "snack" }] });
+  assert.deepEqual(names(res.state, true), ["Strawberries"]);
+  assert.ok(res.state.menu.snack.some((i) => i.name === "Strawberries" && !i.out));
+  res = await send({ ops: [{ type: "clearGot" }, { type: "requestRemove", name: "Ice cream" }] });
+  assert.deepEqual(shoppingList(res.state), []);
+  assert.ok(res.state.menu.snack.some((i) => i.name === "Strawberries"));
 });

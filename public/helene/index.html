@@ -24,10 +24,12 @@
     </main>
     <a class="big" data-page="menu.html" href="/helene/menu.html">Today's Menu</a>
     <p class="updated" id="updated"></p>
+    <footer class="footer" id="footer"></footer>
   </div>
   <script type="module">
     import { TIMEZONE, chicagoDate } from "/helene/state.js";
-    import { esc, start, view } from "/helene/shared.js";
+    import { start, view } from "/helene/shared.js";
+    import { esc } from "/helene/ui.js";
 
     const $ = (id) => document.getElementById(id);
     const format = (d, options) => new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, ...options }).format(d);
