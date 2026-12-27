@@ -194,3 +194,8 @@ button { cursor: pointer; }
 .dinner-day ul { margin: 0; padding-left: 24px; font-size: 24px; line-height: 1.5; }
 .dinner-day .sub { margin: 0; }
 .plan-add { width: 100%; min-height: 48px; margin-top: 8px; }
+
+/* Sets the "add" tools apart from the lists above them */
+.add-panel { margin-top: 48px; padding: 24px 20px; background: var(--picked); border: 3px solid var(--accent); border-radius: 20px; }
+.add-panel > h2:first-child { margin-top: 0; }
+.add-panel #voiceStatus:empty { display: none; }
