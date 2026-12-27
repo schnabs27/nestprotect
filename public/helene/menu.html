@@ -18,14 +18,12 @@
     <p class="sub" id="dayNote"></p>
     <div id="notice"></div>
     <div id="sections"><p class="sub">Loading the menu…</p></div>
-    <div class="summary" id="summary" hidden></div>
     <section id="dinnerSection" hidden>
       <hr class="divider">
       <h2>Dinner <span class="meal-time">About 7:00 PM</span></h2>
       <div id="dinner"></div>
-      <hr class="divider">
     </section>
-    <section id="voice" hidden></section>
+    <div class="add-panel" id="addPanel" hidden></div>
     <footer class="footer" id="footer"></footer>
   </div>
   <script type="module">
@@ -33,7 +31,7 @@
     import { dinnerWeek } from "/helene/dinner.js";
     import { change, start, statusHTML, view } from "/helene/shared.js";
     import { esc } from "/helene/ui.js";
-    import { startVoice } from "/helene/voice.js";
+    import { startAddPanel } from "/helene/add-panel.js";
 
     const $ = (id) => document.getElementById(id);
     const opened = {}; // remembers which "See other options" lists are open
@@ -73,13 +71,10 @@
         return;
       }
       const { state, waffleDay, events, date } = view.data;
-      const lines = [];
       const focused = document.activeElement?.dataset?.value && { ...document.activeElement.dataset };
       $("sections").innerHTML = MEALS.map((meal) => {
         const entries = entriesFor(state, meal, waffleDay);
         const picks = picksFor(state, meal.id);
-        const names = entries.filter((e) => picks.includes(e.value)).map((e) => e.item.name);
-        lines.push(`${esc(meal.title)}: ${names.length ? esc(names.join(", ")) : "nothing yet"}`);
         return `<h2>${esc(meal.title)}${meal.time ? ` <span class="meal-time">${meal.time}</span>` : ""}</h2>${mealHTML(meal, entries, picks)}`;
       }).join("");
       $("dinner").innerHTML = dinnerHTML(state, date);
@@ -90,8 +85,7 @@
       $("dayNote").textContent = waffleDay ? "Appointment today: breakfast is waffles only." : "";
       $("notice").innerHTML = statusHTML() + (events === null
         ? `<div class="notice">I couldn't check today's appointments. Please check with Paige before breakfast.</div>` : "");
-      $("summary").hidden = $("dinnerSection").hidden = $("voice").hidden = false;
-      $("summary").innerHTML = `<strong>Your choices</strong><br>${lines.join("<br>")}`;
+      $("dinnerSection").hidden = $("addPanel").hidden = false;
     }
 
     $("sections").addEventListener("change", (e) => {
@@ -106,7 +100,7 @@
       if (more) opened[more.dataset.meal] = !more.open;
     });
 
-    startVoice("Request Menu Item");
+    startAddPanel();
     start(render, 2);
   </script>
 </body>

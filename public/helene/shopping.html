@@ -24,19 +24,15 @@
       <div id="got"></div>
       <button class="big light" id="clear" hidden>Delete all Got It items</button>
     </div>
-    <div class="add-panel" id="addPanel" hidden>
-      <h2>Add Item</h2>
-      <form class="add-row" id="add"></form>
-      <section id="voice"></section>
-    </div>
+    <div class="add-panel" id="addPanel" hidden></div>
     <footer class="footer" id="footer"></footer>
   </div>
   <script type="module">
     import { shoppingList } from "/helene/state.js";
     import { session } from "/helene/login.js";
     import { change, start, statusHTML, view } from "/helene/shared.js";
-    import { addItemForm, categoryOptions, esc } from "/helene/ui.js";
-    import { startVoice } from "/helene/voice.js";
+    import { categoryOptions, esc } from "/helene/ui.js";
+    import { startAddPanel } from "/helene/add-panel.js";
 
     const $ = (id) => document.getElementById(id);
 
@@ -71,9 +67,8 @@
       else change({ type: "requestGot", name, on: e.target.checked });
     });
     $("clear").addEventListener("click", () => change({ type: "clearGot" }));
-    addItemForm($("add"), (cat, name) => change({ type: "need", cat, name }));
 
-    startVoice("Add Item by Voice", { fromList: true });
+    startAddPanel({ fromList: true });
     start(render, 2);
   </script>
 </body>

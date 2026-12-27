@@ -16,10 +16,10 @@ export const CATEGORIES = [
 
 // Meals Helene picks from. Dinner is planned by the week instead: see dinner.js.
 export const MEALS = [
-  { id: "breakfast", title: "Breakfast" },
+  { id: "breakfast", title: "Breakfast", time: "About 8:00 AM" },
   { id: "drinks", title: "Drinks" },
   { id: "lunch", title: "Lunch", time: "About 1:00 PM" },
-  { id: "snack", title: "Afternoon snack" },
+  { id: "snack", title: "Afternoon snack", time: "About 4:00 PM" },
   { id: "dessert", title: "Dessert" },
 ];
 
