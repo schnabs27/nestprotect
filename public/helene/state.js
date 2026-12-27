@@ -1,41 +1,42 @@
 // Menu data and rules, shared by the pages and by api/helene.js.
 // This repository is public: never put the calendar address, key, passcode or PIN here.
 
+import { applyPlan, standardDishes, standardWeek } from "./dinner.js";
+
 export const TIMEZONE = "America/Chicago";
 
 export const CATEGORIES = [
   { key: "breakfast", label: "Breakfast" },
+  { key: "lunch", label: "Lunch" },
+  { key: "snack", label: "Snack" },
+  { key: "dinner", label: "Dinner" },
   { key: "drinks", label: "Drinks" },
-  { key: "protein", label: "Protein" },
-  { key: "vegetable", label: "Vegetables" },
-  { key: "dairy", label: "Dairy" },
-  { key: "bread", label: "Bread" },
-  { key: "snack", label: "Afternoon snack" },
   { key: "dessert", label: "Dessert" },
 ];
 
-const MAIN = ["protein", "vegetable", "dairy", "bread"];
+// Meals Helene picks from. Dinner is planned by the week instead: see dinner.js.
 export const MEALS = [
-  { id: "breakfast", title: "Breakfast", cats: ["breakfast"] },
-  { id: "drinks", title: "Drinks", cats: ["drinks"] },
-  { id: "lunch", title: "Lunch", time: "About 1:00 PM", cats: MAIN },
-  { id: "snack", title: "Afternoon snack", cats: ["snack"] },
-  { id: "dinner", title: "Dinner", time: "About 7:00 PM", cats: MAIN },
-  { id: "dessert", title: "Dessert", cats: ["dessert"] },
+  { id: "breakfast", title: "Breakfast" },
+  { id: "drinks", title: "Drinks" },
+  { id: "lunch", title: "Lunch", time: "About 1:00 PM" },
+  { id: "snack", title: "Afternoon snack" },
+  { id: "dessert", title: "Dessert" },
 ];
 
 const DEFAULT_MENU = {
   breakfast: ["Waffle", "Dollar pancakes", "Egg", "Cereal"],
   drinks: ["Water", "Coconut water", "Orange juice"],
-  protein: ["Tuna", "Salmon", "Meatballs"],
-  vegetable: ["Butternut squash", "Zucchini", "Cucumber"],
-  dairy: ["Cheddar cheese", "Whipped cottage cheese"],
-  bread: ["Croissant"],
+  lunch: ["Tuna", "Salmon", "Meatballs", "Butternut squash", "Zucchini", "Cucumber",
+    "Cheddar cheese", "Whipped cottage cheese", "Croissant"],
   snack: ["Crackers", "Bamba", "Puffs", "Cheese puffs", "Cookie", "Cereal", "Apple"],
+  dinner: standardDishes(),
   dessert: ["Chocolate", "Cookies"],
 };
 
-const FLAGS = ["useFirst", "soft"];
+// Lunch used to be stored as these four groups. They are read once to fill Lunch,
+// then kept as they were so an older version of the site never loses them.
+const OLD_LUNCH = ["protein", "vegetable", "dairy", "bread"];
+
 const LOCATIONS = ["", "fridge", "freezer"];
 const MAX_REQUESTS = 40; // the Google script can only store a small list
 
@@ -50,19 +51,33 @@ export function chicagoDate(d = new Date()) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+// Joins the four old groups into one Lunch list, keeping stock and other details.
+function oldLunch(saved) {
+  if (!OLD_LUNCH.some((key) => saved?.[key])) return null;
+  const lunch = [];
+  for (const item of OLD_LUNCH.flatMap((key) => saved[key] ?? [])) {
+    if (!lunch.some((i) => i.name.toLowerCase() === item.name.toLowerCase())) lunch.push(structuredClone(item));
+  }
+  return lunch;
+}
+
 // Fills in the starting menu, and clears the picks when a new day begins.
 export function normalize(saved, today) {
   const menu = {};
+  for (const key of OLD_LUNCH) if (saved?.menu?.[key]) menu[key] = structuredClone(saved.menu[key]);
   for (const { key } of CATEGORIES) {
-    menu[key] = saved?.menu?.[key]
-      ? structuredClone(saved.menu[key])
-      : DEFAULT_MENU[key].map((name) => ({ name }));
+    const items = saved?.menu?.[key] ?? (key === "lunch" ? oldLunch(saved?.menu) : null);
+    menu[key] = items ? structuredClone(items) : DEFAULT_MENU[key].map((name) => ({ name }));
   }
+  menu.plan = structuredClone(saved?.menu?.plan ?? standardWeek());
   // Requests sit inside the menu because the Google script stores only "menu" and "day".
   menu.requests = structuredClone(saved?.menu?.requests ?? []);
   const day = saved?.day?.date === today
     ? structuredClone(saved.day)
     : { date: today, defaults: {}, picks: {} };
+  for (const picks of [day.defaults, day.picks]) {
+    if (picks.lunch) picks.lunch = picks.lunch.map((v) => v.replace(/^(protein|vegetable|dairy|bread)\|/, "lunch|"));
+  }
   return { menu, day };
 }
 
@@ -73,20 +88,10 @@ export function picksFor(state, mealId) {
 
 // Every choice a meal offers today.
 export function entriesFor(state, meal, waffleDay = false) {
-  const visible = (cat) => state.menu[cat]
+  const list = state.menu[meal.id]
     .filter((i) => !i.out)
-    .sort((a, b) => (b.useFirst ? 1 : 0) - (a.useFirst ? 1 : 0));
-  const list = [];
-  for (const cat of meal.cats) {
-    for (const item of visible(cat)) list.push({ value: `${cat}|${item.name}`, cat, item, soft: false });
-  }
-  if (meal.id === "dinner") {
-    for (const cat of meal.cats) {
-      for (const item of visible(cat).filter((i) => i.soft)) {
-        list.push({ value: `soft:${cat}|${item.name}`, cat, item, soft: true });
-      }
-    }
-  }
+    .sort((a, b) => (b.useFirst ? 1 : 0) - (a.useFirst ? 1 : 0))
+    .map((item) => ({ value: `${meal.id}|${item.name}`, item }));
   return meal.id === "breakfast" && waffleDay ? list.filter((e) => e.item.name === "Waffle") : list;
 }
 
@@ -112,9 +117,13 @@ function setPick(state, op) {
 function removeItem(state, items, index) {
   const [item] = items.list.splice(index, 1);
   const value = `${items.cat}|${item.name}`;
+  if (items.cat === "dinner") {
+    const { plan } = state.menu;
+    for (const day of Object.keys(plan)) plan[day] = plan[day].filter((name) => name !== item.name);
+  }
   for (const picks of [state.day.defaults, state.day.picks]) {
     for (const meal of Object.keys(picks)) {
-      picks[meal] = picks[meal].filter((v) => v !== value && v !== `soft:${value}`);
+      picks[meal] = picks[meal].filter((v) => v !== value);
     }
   }
 }
@@ -175,6 +184,7 @@ function clearGot(state) {
 export function applyOp(state, op) {
   if (op?.type === "pick" || op?.type === "default") return setPick(state, op);
   if (op?.type === "clearGot") return clearGot(state);
+  if (op?.type === "plan" || op?.type === "planReset") return applyPlan(state.menu, op);
   if (typeof op?.type === "string" && op.type.startsWith("request")) {
     return typeof op.name === "string" ? applyRequest(state, op, op.name.trim().slice(0, 80)) : undefined;
   }
@@ -195,9 +205,9 @@ export function applyOp(state, op) {
     if (list[index].out || list[index].got) setOut(list[index], op.on !== true);
   } else if (op.type === "set" && op.field === "out") {
     setOut(list[index], op.value === true);
-  } else if (op.type === "set" && FLAGS.includes(op.field)) {
-    if (op.value === true) list[index][op.field] = true;
-    else delete list[index][op.field];
+  } else if (op.type === "set" && op.field === "useFirst") {
+    if (op.value === true) list[index].useFirst = true;
+    else delete list[index].useFirst;
   } else if (op.type === "set" && op.field === "location" && LOCATIONS.includes(op.value)) {
     if (op.value) list[index].location = op.value;
     else delete list[index].location;

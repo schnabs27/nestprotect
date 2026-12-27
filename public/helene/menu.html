@@ -19,17 +19,23 @@
     <div id="notice"></div>
     <div id="sections"><p class="sub">Loading the menu…</p></div>
     <div class="summary" id="summary" hidden></div>
+    <section id="dinnerSection" hidden>
+      <hr class="divider">
+      <h2>Dinner <span class="meal-time">About 7:00 PM</span></h2>
+      <div id="dinner"></div>
+      <hr class="divider">
+    </section>
     <section id="voice" hidden></section>
     <footer class="footer" id="footer"></footer>
   </div>
   <script type="module">
-    import { CATEGORIES, MEALS, entriesFor, picksFor } from "/helene/state.js";
+    import { MEALS, entriesFor, picksFor } from "/helene/state.js";
+    import { dinnerWeek } from "/helene/dinner.js";
     import { change, start, statusHTML, view } from "/helene/shared.js";
     import { esc } from "/helene/ui.js";
     import { startVoice } from "/helene/voice.js";
 
     const $ = (id) => document.getElementById(id);
-    const labelOf = (key) => CATEGORIES.find((c) => c.key === key).label;
     const opened = {}; // remembers which "See other options" lists are open
 
     const optionHTML = (meal, e, on) => `
@@ -38,16 +44,11 @@
         <span>${esc(e.item.name)}</span>${e.item.useFirst ? `<span class="badge">Use first</span>` : ""}
       </label>`;
 
-    function groupedHTML(meal, list) {
-      let last = "";
-      return list.map((e) => {
-        let heading = labelOf(e.cat);
-        if (meal.id === "dinner") heading = (e.soft ? "Soft option for Helene: " : "Family dinner: ") + heading;
-        const show = meal.cats.length > 1 && heading !== last;
-        last = heading;
-        return `${show ? `<h3>${esc(heading)}</h3>` : ""}<div class="options">${optionHTML(meal, e, false)}</div>`;
-      }).join("");
-    }
+    const dinnerHTML = (state, date) => dinnerWeek(state.menu.plan, date).map(({ day, today, dishes }) => `
+      <div class="dinner-day ${today ? "today" : ""}">
+        <h3>${day}${today ? ` <span class="badge">Today</span>` : ""}</h3>
+        ${dishes.length ? `<ul>${dishes.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : `<p class="sub">Nothing planned yet.</p>`}
+      </div>`).join("");
 
     function mealHTML(meal, entries, picks) {
       if (!entries.length) {
@@ -62,7 +63,7 @@
         ? `<div class="options">${chosen.map((e) => optionHTML(meal, e, true)).join("")}</div>`
         : `<p class="sub">Nothing picked yet.</p>`)
         + (rest.length ? `<details class="more" data-meal="${meal.id}" ${open ? "open" : ""}>
-            <summary>See other options</summary>${groupedHTML(meal, rest)}</details>` : "");
+            <summary>See other options</summary><div class="options">${rest.map((e) => optionHTML(meal, e, false)).join("")}</div></details>` : "");
     }
 
     function render() {
@@ -71,16 +72,17 @@
         $("sections").innerHTML = `<div class="notice">Couldn't load the menu right now. Please try again in a moment.</div>`;
         return;
       }
-      const { state, waffleDay, events } = view.data;
+      const { state, waffleDay, events, date } = view.data;
       const lines = [];
       const focused = document.activeElement?.dataset?.value && { ...document.activeElement.dataset };
       $("sections").innerHTML = MEALS.map((meal) => {
         const entries = entriesFor(state, meal, waffleDay);
         const picks = picksFor(state, meal.id);
-        const names = entries.filter((e) => picks.includes(e.value)).map((e) => (e.soft ? "Soft: " : "") + e.item.name);
+        const names = entries.filter((e) => picks.includes(e.value)).map((e) => e.item.name);
         lines.push(`${esc(meal.title)}: ${names.length ? esc(names.join(", ")) : "nothing yet"}`);
         return `<h2>${esc(meal.title)}${meal.time ? ` <span class="meal-time">${meal.time}</span>` : ""}</h2>${mealHTML(meal, entries, picks)}`;
       }).join("");
+      $("dinner").innerHTML = dinnerHTML(state, date);
       if (focused) {
         [...document.querySelectorAll("input[data-value]")]
           .find((i) => i.dataset.meal === focused.meal && i.dataset.value === focused.value)?.focus({ preventScroll: true });
@@ -88,7 +90,7 @@
       $("dayNote").textContent = waffleDay ? "Appointment today: breakfast is waffles only." : "";
       $("notice").innerHTML = statusHTML() + (events === null
         ? `<div class="notice">I couldn't check today's appointments. Please check with Paige before breakfast.</div>` : "");
-      $("summary").hidden = $("voice").hidden = false;
+      $("summary").hidden = $("dinnerSection").hidden = $("voice").hidden = false;
       $("summary").innerHTML = `<strong>Your choices</strong><br>${lines.join("<br>")}`;
     }
 

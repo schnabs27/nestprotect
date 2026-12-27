@@ -185,3 +185,12 @@ button { cursor: pointer; }
 .mic.listening { background: #a33; }
 #voiceStatus { font-size: 24px; margin: 16px 0; min-height: 32px; }
 .back-button { display: block; margin: 24px auto 0; min-height: 48px; }
+
+/* Dinner plan */
+.dinner-day { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 16px 20px; }
+.dinner-day + .dinner-day { margin-top: 12px; }
+.dinner-day.today { border-color: var(--accent); background: var(--picked); }
+.dinner-day h3 { margin: 0 0 6px; font-size: 24px; color: var(--ink); }
+.dinner-day ul { margin: 0; padding-left: 24px; font-size: 24px; line-height: 1.5; }
+.dinner-day .sub { margin: 0; }
+.plan-add { width: 100%; min-height: 48px; margin-top: 8px; }

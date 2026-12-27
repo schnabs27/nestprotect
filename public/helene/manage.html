@@ -24,6 +24,11 @@
       <p class="sub">Tick the items you want selected for each meal today. Helene can still change them, and can open "See other options."</p>
       <div id="defaults"></div>
 
+      <h2>Dinner plan</h2>
+      <p class="sub">Changes stay until you change them again. To add a new dish, first add it above under Dinner.</p>
+      <div id="plan"></div>
+      <button class="big light" id="planReset">Go back to the standard week</button>
+
       <h2>All menu items</h2>
       <p class="sub">Items stay here until you remove them. Mark "Out of stock" when it's gone, and it goes on the Shopping List. Tap "Restocked" when you have it again, and tag fridge or freezer. "Use first" moves something to the top.</p>
       <div id="items"></div>
@@ -32,6 +37,7 @@
   </div>
   <script type="module">
     import { CATEGORIES, MEALS, entriesFor } from "/helene/state.js";
+    import { dinnerWeek } from "/helene/dinner.js";
     import { change, start, statusHTML, view } from "/helene/shared.js";
     import { addItemForm, esc } from "/helene/ui.js";
 
@@ -43,7 +49,7 @@
         return `<h3>${esc(meal.title)}</h3>` + entriesFor(state, meal, waffleDay).map((e) => `
           <label class="default-row">
             <input type="checkbox" data-meal="${meal.id}" data-value="${esc(e.value)}" ${on.includes(e.value) ? "checked" : ""}>
-            <span>${esc(e.item.name)}${e.soft ? " (soft)" : ""}</span>
+            <span>${esc(e.item.name)}</span>
           </label>`).join("");
       }).join("");
     }
@@ -55,10 +61,20 @@
         <span class="name ${item.out ? "out" : ""}">${esc(item.name)}${item.out ? " (out of stock)" : ""}</span>
         <select aria-label="Where ${esc(item.name)} is kept">${spot("", "No spot")}${spot("fridge", "Fridge")}${spot("freezer", "Freezer")}</select>
         ${button("useFirst", item.useFirst ? "Stop “use first”" : "Use first")}
-        ${button("soft", item.soft ? "Not soft" : "Mark soft")}
         ${button("out", item.out ? "Restocked" : "Out of stock")}
         ${button("remove", "Remove from list")}
       </div>`;
+    }
+
+    function planHTML({ menu }, date) {
+      return dinnerWeek(menu.plan, date).map(({ day, today, dishes }) => {
+        const others = menu.dinner.filter((i) => !dishes.includes(i.name));
+        return `<div data-day="${day}"><h3>${day}${today ? " (today)" : ""}</h3>${dishes.map((name) => `
+          <div class="admin-row"><span class="name">${esc(name)}${menu.dinner.find((i) => i.name === name)?.out ? " (out of stock)" : ""}</span>
+            <button data-dish="${esc(name)}" aria-label="Remove ${esc(name)} from ${day}">Remove</button></div>`).join("")}
+          <select class="plan-add" aria-label="Add a dish to ${day}"><option value="">Add a dish…</option>${
+            others.map((i) => `<option>${esc(i.name)}</option>`).join("")}</select></div>`;
+      }).join("");
     }
 
     function render() {
@@ -66,8 +82,9 @@
         : `<div class="notice">Couldn't load the menu right now. Please try again in a moment.</div>`;
       $("lists").hidden = !view.data;
       if (!view.data) return;
-      const { state, waffleDay } = view.data;
+      const { state, waffleDay, date } = view.data;
       $("defaults").innerHTML = defaultsHTML(state, waffleDay);
+      $("plan").innerHTML = planHTML(state, date);
       $("items").innerHTML = CATEGORIES.map((c) => `<h3>${esc(c.label)}</h3>${
         state.menu[c.key].map((item) => itemHTML(c.key, item)).join("") || `<p class="sub">Nothing added yet.</p>`}`).join("");
     }
@@ -86,6 +103,10 @@
       const item = view.data.state.menu[cat].find((i) => i.name === name);
       change({ type: "set", cat, name, field: action, value: !item[action] });
     });
+    const setPlan = (e, name, on) => change({ type: "plan", day: e.target.closest("[data-day]").dataset.day, name, on });
+    $("plan").addEventListener("change", (e) => { if (e.target.value) setPlan(e, e.target.value, true); });
+    $("plan").addEventListener("click", (e) => { if (e.target.dataset.dish) setPlan(e, e.target.dataset.dish, false); });
+    $("planReset").addEventListener("click", () => change({ type: "planReset" }));
     addItemForm($("add"), (cat, name) => change({ type: "add", cat, name }));
 
     start(render, 2);
