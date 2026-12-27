@@ -120,7 +120,8 @@ test("a spoken request can be checked off, moved to the menu, and cleared", asyn
   res = await send({ ops: [{ type: "requestGot", name: "Strawberries", on: true }, { type: "requestCat", name: "Strawberries", cat: "snack" }] });
   assert.deepEqual(names(res.state, true), ["Strawberries"]);
   assert.ok(res.state.menu.snack.some((i) => i.name === "Strawberries" && !i.out));
-  res = await send({ ops: [{ type: "clearGot" }, { type: "requestRemove", name: "Ice cream" }] });
+  assert.equal((await send({ ops: [{ type: "clearGot" }] })).error, "pin");
+  res = await send({ pin: "0000", ops: [{ type: "clearGot" }, { type: "requestRemove", name: "Ice cream" }] });
   assert.deepEqual(shoppingList(res.state), []);
   assert.ok(res.state.menu.snack.some((i) => i.name === "Strawberries"));
 });

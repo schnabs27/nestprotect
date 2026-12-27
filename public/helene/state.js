@@ -40,7 +40,7 @@ const LOCATIONS = ["", "fridge", "freezer"];
 const MAX_REQUESTS = 40; // the Google script can only store a small list
 
 // Changes anyone signed in may make. Everything else needs an administrator.
-export const VIEWER_OPS = ["pick", "need", "got", "clearGot", "request", "requestGot", "requestCat", "requestRemove"];
+export const VIEWER_OPS = ["pick", "need", "got", "request", "requestGot", "requestCat", "requestRemove"];
 
 export function chicagoDate(d = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -135,7 +135,7 @@ export function shoppingList(state) {
   const items = CATEGORIES.flatMap(({ key, label }) => state.menu[key]
     .filter((i) => i.out || i.got)
     .map((i) => ({ name: i.name, cat: key, label, got: !i.out })));
-  return [...items, ...state.menu.requests.map((r) => ({ name: r.name, request: true, got: Boolean(r.got) }))];
+  return [...items, ...state.menu.requests.map((r) => ({ name: r.name, request: true, fromList: Boolean(r.fromList), got: Boolean(r.got) }))];
 }
 
 function applyRequest(state, op, name) {
@@ -146,7 +146,7 @@ function applyRequest(state, op, name) {
     else if (name) {
       const oldest = requests.findIndex((r) => r.got);
       if (requests.length >= MAX_REQUESTS) requests.splice(Math.max(oldest, 0), 1);
-      requests.push({ name });
+      requests.push(op.fromList === true ? { name, fromList: true } : { name });
     }
   } else if (index === -1) {
     return;
