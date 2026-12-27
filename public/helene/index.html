@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Helene">
+  <title>Helene's Day</title>
+  <link rel="stylesheet" href="/helene/helene.css">
+</head>
+<body>
+  <div class="wrap" id="gate" hidden></div>
+  <div class="wrap" id="app">
+    <header>
+      <h1 id="greeting">Hello, Helene.</h1>
+      <p class="date" id="today"></p>
+      <p class="temp" id="temp"></p>
+    </header>
+    <main>
+      <h2>Today's Schedule</h2>
+      <div id="agenda"><div class="empty">Loading the calendar…</div></div>
+    </main>
+    <a class="big" data-page="menu.html" href="/helene/menu.html">Today's Menu</a>
+    <p class="updated" id="updated"></p>
+  </div>
+  <script type="module">
+    import { TIMEZONE, chicagoDate } from "/helene/state.js";
+    import { esc, start, view } from "/helene/shared.js";
+
+    const $ = (id) => document.getElementById(id);
+    const format = (d, options) => new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, ...options }).format(d);
+    const time = (d) => format(d, { hour: "numeric", minute: "2-digit" });
+
+    function showGreeting() {
+      const now = new Date();
+      const hour = Number(format(now, { hour: "numeric", hourCycle: "h23" }));
+      const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+      $("greeting").textContent = `${part}, Helene.`;
+      $("today").textContent = format(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    }
+
+    async function showWeather() {
+      try {
+        const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=32.78&longitude=-96.80&current=temperature_2m&temperature_unit=fahrenheit&timezone=America%2FChicago");
+        const { current } = await res.json();
+        $("temp").textContent = `${Math.round(current.temperature_2m)}°`;
+      } catch {
+        $("temp").textContent = "";
+      }
+    }
+
+    function render() {
+      const { data, loadFailed } = view;
+      // Never show yesterday's schedule as today's.
+      if (!data?.events || data.date !== chicagoDate()) {
+        $("agenda").innerHTML = `<div class="empty">Couldn't load the calendar right now. Please try again in a moment.</div>`;
+        return;
+      }
+      const events = data.events.filter((e) => !e.allDay);
+      $("agenda").innerHTML = events.length
+        ? events.map((e) => `<div class="event">
+            <p class="time">${esc(time(new Date(e.start)))}</p>
+            <p class="title">${esc(e.title)}</p>
+          </div>`).join("")
+        : `<div class="empty">Nothing on the calendar for today. Enjoy your day!</div>`;
+      if (!loadFailed) $("updated").textContent = `Calendar updated ${time(new Date())}`;
+    }
+
+    showGreeting();
+    showWeather();
+    setInterval(showGreeting, 60000);
+    setInterval(showWeather, 15 * 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { showGreeting(); showWeather(); } });
+    start(render, 15);
+  </script>
+</body>
+</html>
