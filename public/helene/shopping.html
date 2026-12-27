@@ -25,14 +25,17 @@
       <hr class="divider">
       <h2>Got It</h2>
       <div id="got"></div>
-      <button class="big light" id="clear">Clear Got It</button>
+      <button class="big light" id="clear" hidden>Delete all Got It items</button>
     </div>
+    <section id="voice" hidden></section>
     <footer class="footer" id="footer"></footer>
   </div>
   <script type="module">
     import { shoppingList } from "/helene/state.js";
+    import { session } from "/helene/login.js";
     import { change, start, statusHTML, view } from "/helene/shared.js";
     import { addItemForm, categoryOptions, esc } from "/helene/ui.js";
+    import { startVoice } from "/helene/voice.js";
 
     const $ = (id) => document.getElementById(id);
 
@@ -40,7 +43,7 @@
       <label class="option ${item.got ? "got" : ""}">
         <input type="checkbox" ${item.got ? "checked" : ""}>
         <span><span class="item-name">${esc(item.name)}</span>
-          <span class="detail">${item.request ? "Requested by Helene" : esc(item.label)}</span></span>
+          <span class="detail">${item.request ? (item.fromList ? "Added by voice" : "Requested by Helene") : esc(item.label)}</span></span>
       </label>
       ${item.request ? `<select aria-label="Add ${esc(item.name)} to the menu">
         <option value="">Add to the menu under…</option>${categoryOptions()}</select>` : ""}
@@ -49,13 +52,13 @@
     function render() {
       $("notice").innerHTML = view.data ? statusHTML()
         : `<div class="notice">Couldn't load the list right now. Please try again in a moment.</div>`;
-      $("lists").hidden = !view.data;
+      $("lists").hidden = $("voice").hidden = !view.data;
       if (!view.data) return;
       const items = shoppingList(view.data.state);
       const need = items.filter((i) => !i.got), got = items.filter((i) => i.got);
       $("need").innerHTML = need.map(rowHTML).join("") || `<p class="sub">Nothing needed right now.</p>`;
       $("got").innerHTML = got.map(rowHTML).join("") || `<p class="sub">Nothing checked off yet.</p>`;
-      $("clear").hidden = !got.length;
+      $("clear").hidden = !got.length || !session().pin; // the server checks this too
     }
 
     $("lists").addEventListener("change", (e) => {
@@ -69,6 +72,7 @@
     $("clear").addEventListener("click", () => change({ type: "clearGot" }));
     addItemForm($("add"), (cat, name) => change({ type: "need", cat, name }));
 
+    startVoice("Add Item by Voice", { fromList: true });
     start(render, 2);
   </script>
 </body>
