@@ -3,11 +3,11 @@
 //   HELENE_SCRIPT_URL     Google Apps Script web app address
 //   HELENE_SCRIPT_SECRET  same value as SECRET in the Google script
 //   HELENE_LINK_KEY       long random key carried in the private link
-//   HELENE_PASSCODE       family passcode
-//   HELENE_PIN            PIN for the Manage menu page
+//   HELENE_PASSCODE       family passcode, for viewers
+//   HELENE_PIN            PIN, for administrators
 // Never log request bodies, events or menu data here.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { applyOp, chicagoDate, normalize } from "../public/helene/state.js";
+import { VIEWER_OPS, applyOp, chicagoDate, normalize } from "../public/helene/state.js";
 
 const MAX_OPS = 50;
 const MAX_SAVE_TRIES = 4;
@@ -70,12 +70,14 @@ export async function POST(request) {
     return reply(400, { error: "request" });
   }
   if (!matches(body?.key, env.HELENE_LINK_KEY)) return refuse("key");
-  if (!matches(body.passcode, env.HELENE_PASSCODE)) return refuse("passcode");
+  // Administrators sign in with the PIN, viewers with the family passcode.
+  const admin = Boolean(body.pin);
+  if (admin && !matches(body.pin, env.HELENE_PIN)) return refuse("pin");
+  if (!admin && !matches(body.passcode, env.HELENE_PASSCODE)) return refuse("passcode");
 
   const ops = body.ops ?? [];
   if (!Array.isArray(ops) || ops.length > MAX_OPS) return reply(400, { error: "request" });
-  const managing = body.pin !== undefined || ops.some((op) => op?.type !== "pick");
-  if (managing && !matches(body.pin, env.HELENE_PIN)) return refuse("pin");
+  if (!admin && ops.some((op) => !VIEWER_OPS.includes(op?.type))) return refuse("pin");
 
   try {
     const today = chicagoDate();

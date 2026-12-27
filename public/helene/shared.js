@@ -1,70 +1,34 @@
-// Private link, passcode, loading and saving for the /helene pages.
+// Private link, loading and saving for the /helene pages.
 import { applyOp } from "./state.js";
+import { read, session, showGate, write } from "./login.js";
+import { drawFooter } from "./ui.js";
 
-const KEY = "helene-key", PASS = "helene-passcode", PIN = "helene-pin";
-const read = (store, k) => { try { return store.getItem(k) || ""; } catch { return ""; } };
-const write = (store, k, v) => { try { store.setItem(k, v); } catch { /* storage is off */ } };
+const KEY = "helene-key";
 
 const url = new URL(location.href);
-const key = url.searchParams.get("k") || read(localStorage, KEY);
+const key = url.searchParams.get("k") || read(KEY);
 if (key) {
-  write(localStorage, KEY, key);
+  write(KEY, key);
   // Keep the key in the address so "Add to Home Screen" saves a working link.
   if (!url.searchParams.has("k")) {
     url.searchParams.set("k", key);
     history.replaceState(null, "", url);
   }
 }
-document.querySelectorAll("a[data-page]").forEach((a) => {
-  a.href = `/helene/${a.dataset.page}?k=${encodeURIComponent(key)}`;
-});
-
-let passcode = read(localStorage, PASS);
-let pin = read(sessionStorage, PIN);
-const managing = document.body.dataset.manage === "true";
-
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
-  { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const adminPage = document.body.dataset.manage === "true";
+const app = document.getElementById("app");
+const gate = document.getElementById("gate");
+const SIGN_IN = ["key", "passcode", "pin"];
 
 async function call(ops) {
   const res = await fetch("/api/helene", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key, passcode, ...(managing ? { pin } : {}), ...(ops ? { ops } : {}) }),
+    body: JSON.stringify({ key, ...session(), ...(ops ? { ops } : {}) }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error("helene"), { reason: data.error });
   return data;
-}
-
-const gate = document.getElementById("gate");
-const app = document.getElementById("app");
-
-function showGate(reason) {
-  app.hidden = true;
-  gate.hidden = false;
-  if (reason === "key") {
-    gate.innerHTML = `<h1>Private page</h1><p class="sub">Please open this page with the family link.</p>`;
-    return;
-  }
-  const isPin = reason === "pin";
-  const tried = isPin ? pin : passcode;
-  gate.innerHTML = `<form>
-    <h1>${isPin ? "Manage menu" : "Welcome"}</h1>
-    <label class="sub" for="code">${isPin ? "Enter the PIN" : "Enter the family passcode"}</label>
-    <input id="code" type="${isPin ? "password" : "text"}" ${isPin ? 'inputmode="numeric"' : ""}
-      autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-    <p class="error" role="alert">${tried ? "That didn't match. Please try again." : ""}</p>
-    <button class="big">Open</button>
-  </form>`;
-  gate.querySelector("form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const value = gate.querySelector("#code").value;
-    gate.querySelector("button").disabled = true;
-    if (isPin) write(sessionStorage, PIN, pin = value);
-    else write(localStorage, PASS, passcode = value);
-    refresh();
-  });
 }
 
 // view: the last data from the server, plus any taps not saved yet.
@@ -74,20 +38,22 @@ let pending = [], saving = false, retry;
 
 export async function refresh() {
   if (saving || pending.length) return;
-  if (!key) return showGate("key");
-  if (!passcode) return showGate("passcode");
-  if (managing && !pin) return showGate("pin");
+  const { pin, passcode } = session();
+  if (!key) return showGate("key", refresh);
+  if (adminPage && !pin) return showGate("pin", refresh);
+  if (!pin && !passcode) return showGate("choose", refresh);
   try {
     const data = await call();
     if (saving || pending.length) return; // a newer tap is on its way
     view.data = data;
     view.loadFailed = false;
   } catch (e) {
-    if (["key", "passcode", "pin"].includes(e.reason)) return showGate(e.reason);
+    if (SIGN_IN.includes(e.reason)) return showGate(e.reason, refresh, true);
     view.loadFailed = true;
   }
   gate.hidden = true;
   app.hidden = false;
+  drawFooter(key, Boolean(session().pin), () => showGate("choose", refresh));
   render();
 }
 
@@ -104,6 +70,11 @@ async function flush() {
     Object.assign(view.data, { date, state });
     view.saveFailed = false;
   } catch (e) {
+    if (SIGN_IN.includes(e.reason)) { // the code was changed, so sign in again
+      pending = [];
+      saving = false;
+      return showGate(e.reason, refresh, true);
+    }
     view.saveFailed = true;
     retry = setTimeout(flush, 15000);
   }
@@ -127,8 +98,10 @@ export function change(op) {
 export function start(renderPage, everyMinutes) {
   render = renderPage;
   refresh();
-  setInterval(() => { if (!document.hidden) refresh(); }, everyMinutes * 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  // Leave the sign-in screen alone while someone is typing.
+  const update = () => { if (!document.hidden && gate.hidden) refresh(); };
+  setInterval(update, everyMinutes * 60000);
+  document.addEventListener("visibilitychange", update);
 }
 
 export function statusHTML() {

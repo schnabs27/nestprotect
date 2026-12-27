@@ -17,28 +17,25 @@
     <h1>Manage menu</h1>
     <div id="notice"></div>
     <div id="lists" hidden>
+      <h2>Add Item</h2>
+      <form class="add-row" id="add"></form>
+
       <h2>Today's menu (what Helene sees selected)</h2>
       <p class="sub">Tick the items you want selected for each meal today. Helene can still change them, and can open "See other options."</p>
       <div id="defaults"></div>
 
-      <h2>Shopping list</h2>
-      <p class="sub">Items stay on the list until you remove them. Mark "Out — need more" when it's gone, "Restocked" when you have it again, and tag fridge or freezer. "Use first" moves something to the top.</p>
+      <h2>All menu items</h2>
+      <p class="sub">Items stay here until you remove them. Mark "Out of stock" when it's gone, and it goes on the Shopping List. Tap "Restocked" when you have it again, and tag fridge or freezer. "Use first" moves something to the top.</p>
       <div id="items"></div>
-
-      <h2>Add something new</h2>
-      <form class="add-row" id="add">
-        <input type="text" id="newName" placeholder="Name of item" aria-label="Name of item" maxlength="40" required>
-        <select id="newCategory" aria-label="Category"></select>
-        <button>Add</button>
-      </form>
     </div>
+    <footer class="footer" id="footer"></footer>
   </div>
   <script type="module">
     import { CATEGORIES, MEALS, entriesFor } from "/helene/state.js";
-    import { change, esc, start, statusHTML, view } from "/helene/shared.js";
+    import { change, start, statusHTML, view } from "/helene/shared.js";
+    import { addItemForm, esc } from "/helene/ui.js";
 
     const $ = (id) => document.getElementById(id);
-    $("newCategory").innerHTML = CATEGORIES.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join("");
 
     function defaultsHTML(state, waffleDay) {
       return MEALS.map((meal) => {
@@ -55,11 +52,11 @@
       const button = (action, label) => `<button data-action="${action}">${label}</button>`;
       const spot = (value, label) => `<option value="${value}" ${(item.location ?? "") === value ? "selected" : ""}>${label}</option>`;
       return `<div class="admin-row" data-cat="${cat}" data-name="${esc(item.name)}">
-        <span class="name ${item.out ? "out" : ""}">${esc(item.name)}${item.out ? " (out)" : ""}</span>
+        <span class="name ${item.out ? "out" : ""}">${esc(item.name)}${item.out ? " (out of stock)" : ""}</span>
         <select aria-label="Where ${esc(item.name)} is kept">${spot("", "No spot")}${spot("fridge", "Fridge")}${spot("freezer", "Freezer")}</select>
         ${button("useFirst", item.useFirst ? "Stop “use first”" : "Use first")}
         ${button("soft", item.soft ? "Not soft" : "Mark soft")}
-        ${button("out", item.out ? "Restocked" : "Out — need more")}
+        ${button("out", item.out ? "Restocked" : "Out of stock")}
         ${button("remove", "Remove from list")}
       </div>`;
     }
@@ -89,11 +86,7 @@
       const item = view.data.state.menu[cat].find((i) => i.name === name);
       change({ type: "set", cat, name, field: action, value: !item[action] });
     });
-    $("add").addEventListener("submit", (e) => {
-      e.preventDefault();
-      change({ type: "add", cat: $("newCategory").value, name: $("newName").value });
-      $("newName").value = "";
-    });
+    addItemForm($("add"), (cat, name) => change({ type: "add", cat, name }));
 
     start(render, 2);
   </script>
