@@ -34,7 +34,6 @@
     import { startAddPanel } from "/helene/add-panel.js";
 
     const $ = (id) => document.getElementById(id);
-    const opened = {}; // remembers which "See other options" lists are open
 
     const optionHTML = (meal, e, on) => `
       <label class="option ${on ? "picked" : ""}">
@@ -54,14 +53,7 @@
           ? `<div class="notice">Waffles are not available today. Please ask Paige.</div>`
           : `<div class="notice">Nothing added here yet.</div>`;
       }
-      const chosen = entries.filter((e) => picks.includes(e.value));
-      const rest = entries.filter((e) => !picks.includes(e.value));
-      const open = opened[meal.id] ?? false;
-      return (chosen.length
-        ? `<div class="options">${chosen.map((e) => optionHTML(meal, e, true)).join("")}</div>`
-        : `<p class="sub">Nothing picked yet.</p>`)
-        + (rest.length ? `<details class="more" data-meal="${meal.id}" ${open ? "open" : ""}>
-            <summary>See other options</summary><div class="options">${rest.map((e) => optionHTML(meal, e, false)).join("")}</div></details>` : "");
+      return `<div class="options">${entries.map((e) => optionHTML(meal, e, picks.includes(e.value))).join("")}</div>`;
     }
 
     function render() {
@@ -90,14 +82,7 @@
 
     $("sections").addEventListener("change", (e) => {
       const { meal, value } = e.target.dataset;
-      // Keep the list as it is now, so she can tap several things in a row.
-      const more = document.querySelector(`details[data-meal="${meal}"]`);
-      if (more) opened[meal] = more.open;
       change({ type: "pick", meal, value, on: e.target.checked });
-    });
-    $("sections").addEventListener("click", (e) => {
-      const more = e.target.closest("summary")?.parentElement;
-      if (more) opened[more.dataset.meal] = !more.open;
     });
 
     startAddPanel();

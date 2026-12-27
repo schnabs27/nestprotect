@@ -13,7 +13,8 @@ const app = document.getElementById("app");
 const setPin = (value) => write(PIN, pin = value);
 const setPasscode = (value) => write(PASS, passcode = value);
 
-// reason: "key", "choose", "passcode" or "pin". done() loads the page again.
+// reason: "key", "choose", "passcode" or "pin".
+// done() goes back to the page. done(true) means someone just logged in.
 export function showGate(reason, done, failed = false) {
   app.hidden = true;
   gate.hidden = false;
@@ -38,19 +39,13 @@ function showChoices(done) {
   gate.querySelector("[data-as=viewer]").addEventListener("click", () => {
     if (!passcode) return showGate("passcode", done);
     setPin("");
-    leave(done);
+    done(true);
   });
   gate.querySelector("[data-as=admin]").addEventListener("click", () => {
-    if (pin) leave(done);
+    if (pin) done(true);
     else showGate("pin", done);
   });
-  gate.querySelector(".back-button")?.addEventListener("click", done);
-}
-
-// Someone who is now a viewer can't stay on an administrator page.
-function leave(done) {
-  if (!pin && document.body.dataset.manage === "true") location.href = "/helene/";
-  else done();
+  gate.querySelector(".back-button")?.addEventListener("click", () => done());
 }
 
 function showForm(reason, done, failed) {
@@ -75,6 +70,6 @@ function showForm(reason, done, failed) {
       setPin("");
       setPasscode(value);
     }
-    leave(done);
+    done(true);
   });
 }

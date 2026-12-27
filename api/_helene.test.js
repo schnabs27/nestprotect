@@ -61,6 +61,16 @@ test("an address means waffles only, and the address is never sent to the page",
   assert.ok(!JSON.stringify(res).includes("Clinic"));
 });
 
+test("events cover today plus 6 days, and only today's address means waffles", async () => {
+  const on = (days) => new Date(Date.parse(now) + days * 86400000).toISOString();
+  events = [-1, 0, 1, 6, 7].map((d) => ({ title: `Day ${d}`, start: on(d), location: d === 1 ? "1 Clinic Way" : "", allDay: false }));
+  const res = await send();
+  assert.deepEqual(res.week.map((e) => e.title), ["Day 0", "Day 1", "Day 6"]);
+  assert.deepEqual(res.events.map((e) => e.title), ["Day 0"]);
+  assert.equal(res.waffleDay, false);
+  assert.ok(!JSON.stringify(res).includes("Clinic"));
+});
+
 test("a calendar failure is reported, not shown as an empty day", async () => {
   events = null;
   const res = await send();
