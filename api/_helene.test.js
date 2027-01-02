@@ -1,6 +1,7 @@
 // Run with: node --test api/_helene.test.js   (Vercel ignores files starting with "_")
 import test from "node:test";
 import assert from "node:assert/strict";
+import { lock, unlock } from "./_routines.js";
 import { POST } from "./helene.js";
 import { dinnerWeek } from "../public/helene/dinner.js";
 import { chicagoDate, shoppingList } from "../public/helene/state.js";
@@ -69,6 +70,16 @@ test("events cover today plus 6 days, and only today's address means waffles", a
   assert.deepEqual(res.events.map((e) => e.title), ["Day 0"]);
   assert.equal(res.waffleDay, false);
   assert.ok(!JSON.stringify(res).includes("Clinic"));
+});
+
+test("the routines text only unlocks with the right secret", async () => {
+  const locked = lock("# Morning\n* Towel", "right");
+  assert.equal(unlock("right", locked), "# Morning\n* Towel");
+  assert.equal(unlock("wrong", locked), null);
+  assert.ok(!Buffer.from(locked, "base64").includes("Towel"));
+  const res = await send(); // the test secret isn't the real one, so the rest must still load
+  assert.equal(res.routines, null);
+  assert.equal(res.status, 200);
 });
 
 test("a calendar failure is reported, not shown as an empty day", async () => {

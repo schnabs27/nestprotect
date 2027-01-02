@@ -7,6 +7,7 @@
 //   HELENE_PIN            PIN, for administrators
 // Never log request bodies, events or menu data here.
 import { createHash, timingSafeEqual } from "node:crypto";
+import { unlock } from "./_routines.js";
 import { VIEWER_OPS, applyOp, chicagoDate, normalize } from "../public/helene/state.js";
 
 const MAX_OPS = 50;
@@ -50,6 +51,7 @@ async function load(today) {
     events: forPage(todays), // today only: a page left open on an older version shows these as today's
     week: forPage(week),
     waffleDay: todays ? todays.some((e) => Boolean(e.location)) : false,
+    routines: unlock(process.env.HELENE_SCRIPT_SECRET),
     state: normalize(data.state, today),
   };
 }

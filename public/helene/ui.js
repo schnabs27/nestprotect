@@ -10,6 +10,7 @@ const PAGES = [
   { file: "", label: "Today" },
   { file: "menu.html", label: "Menu" },
   { file: "shopping.html", label: "Shopping List" },
+  { file: "routines.html", label: "Routines" },
   { file: "manage.html", label: "Manage Menu", admin: true },
 ];
 
