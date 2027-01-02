@@ -205,3 +205,11 @@ button { cursor: pointer; }
 .add-panel > h2:first-child { margin-top: 0; }
 .add-panel #voiceStatus:empty, .add-status:empty { display: none; }
 .add-status { font-size: 20px; margin: 12px 0 0; }
+
+/* Routines */
+.routine { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 20px; font-size: 22px; line-height: 1.45; }
+.routine h2 { margin: 0 0 12px; }
+.routine h3 { font-size: 22px; color: var(--ink); margin: 20px 0 8px; padding-top: 20px; border-top: 2px solid var(--line); }
+.routine ul { margin: 0; padding-left: 26px; }
+.routine li + li { margin-top: 8px; }
+.routine p { margin: 16px 0 0; }

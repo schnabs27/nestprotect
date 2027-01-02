@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Helene">
+  <title>Routines</title>
+  <link rel="stylesheet" href="/helene/helene.css">
+</head>
+<body>
+  <div class="wrap" id="gate" hidden></div>
+  <div class="wrap" id="app">
+    <h1>Routines</h1>
+    <div id="routines"><p class="sub">Loading…</p></div>
+    <footer class="footer" id="footer"></footer>
+  </div>
+  <script type="module">
+    import { start, view } from "/helene/shared.js";
+    import { esc } from "/helene/ui.js";
+
+    // The text comes from the server after sign-in. See api/_routines.js for how it is written.
+    function sectionHTML(section) {
+      const [title, ...lines] = section.split("\n").map((line) => line.trim()).filter(Boolean);
+      const body = lines.map((line) => {
+        if (line.startsWith("## ")) return `<h3>${esc(line.slice(3))}</h3>`;
+        if (line.startsWith("* ")) return `<li>${esc(line.slice(2))}</li>`;
+        return `<p>${esc(line)}</p>`;
+      }).join("").replace(/(<li>.*?<\/li>)+/g, "<ul>$&</ul>");
+      return `<section class="routine"><h2>${esc(title)}</h2>${body}</section>`;
+    }
+
+    function render() {
+      const text = view.data?.routines;
+      document.getElementById("routines").innerHTML = text
+        ? text.split(/^# /m).filter((s) => s.trim()).map(sectionHTML).join("")
+        : `<div class="notice">Couldn't load the routines right now. Please try again in a moment.</div>`;
+    }
+
+    start(render, 15);
+  </script>
+</body>
+</html>
